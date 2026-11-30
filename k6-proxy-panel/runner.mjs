@@ -10,6 +10,7 @@
 //
 // 用法：node runner.mjs            正常运行
 //       node runner.mjs --import   本地缺 panel/proxy 时从 Cloudflare KV 导入一次（初次迁移用），然后照常运行
+//       node runner.mjs --import-only  同上，导入后立即退出（初次部署时手动跑一次）
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -93,7 +94,8 @@ async function syncOnce(kv, keys, onlyIfMissing = false) {
 const url = await mf.ready;
 log('代理面板已启动', url.href, '| 构建自', options.builtFrom, '| 进程', process.pid);
 const kv = await mf.getKVNamespace('SUB_STORE_KV');
-if (process.argv.includes('--import')) await syncOnce(kv, IMPORT_KEYS, true);
+if (process.argv.includes('--import') || process.argv.includes('--import-only')) await syncOnce(kv, IMPORT_KEYS, true);
+if (process.argv.includes('--import-only')) { await mf.dispose(); log('只导入模式结束'); process.exit(lastSyncError ? 1 : 0); }
 await syncOnce(kv, SYNC_KEYS);
 const timer = setInterval(() => syncOnce(kv, SYNC_KEYS), SYNC_MS);
 
