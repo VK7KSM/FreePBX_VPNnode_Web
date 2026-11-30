@@ -8,8 +8,6 @@ on:
       - "*.mjs"
       - "logo.png"
       - "wrangler.jsonc"
-      - "wrangler.s.jsonc"
-      - "build-proxy-assets.mjs"
       - "package.json"
       - "package-lock.json"
       - "elfRemote/control-plane.js"
@@ -35,12 +33,6 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.127.1"
           command: deploy --config wrangler.jsonc
-      # 代理面板：独立 Worker，域名 s.elfradio.net。
-      # 它只带自己用得到的那几个静态资源，管理面板的页面根本不上传到这个域名。
-      - run: node build-proxy-assets.mjs
-      - uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.127.1"
-          command: deploy --config wrangler.s.jsonc
+      # 代理面板（s.elfradio.net）2026-11-30 起不再随推送自动部署：
+      # 每上传一次代理 Worker 的新版本都可能触发 Cloudflare 自动扫描并被封（11-30 重传后 1.5 秒即被处置）。
+      # 它只在 deploy-proxy-once.yml 里手动部署，且本账户上已是最后一次重建，见 wrangler.s.jsonc 顶部说明。

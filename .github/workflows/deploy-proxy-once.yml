@@ -1,0 +1,36 @@
+name: Deploy Proxy Panel (manual, one-off)
+
+# 代理面板 Worker 只能手动部署，不随推送触发。原因与约定见 wrangler.s.jsonc 顶部：
+# 本账户上每上传一次代理 Worker 新版本都可能被自动扫描封禁，2026-11-30 的这次重建是最后一次。
+# 必须在 confirm 里原样填入 Worker 名，防止误点。
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "原样填入 wrangler.s.jsonc 里的 Worker 名才会部署"
+        required: true
+
+jobs:
+  deploy-proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 核对确认字段
+        env:
+          CONFIRM: ${{ github.event.inputs.confirm }}
+        run: |
+          expected=$(node -e "const s=require('fs').readFileSync('wrangler.s.jsonc','utf8');console.log(s.match(/\"name\"\s*:\s*\"([^\"]+)\"/)[1])")
+          if [ "$CONFIRM" != "$expected" ]; then echo "确认字段与 Worker 名 $expected 不一致，拒绝部署"; exit 1; fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm run embed:check
+      - run: npm ci
+      - run: npm run build:assets
+      - run: node build-proxy-assets.mjs
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.127.1"
+          command: deploy --config wrangler.s.jsonc
