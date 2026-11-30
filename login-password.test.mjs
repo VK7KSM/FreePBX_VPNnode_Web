@@ -98,3 +98,15 @@ test('会话校验：同一实例重复请求不再读 KV；别的实例改了�
   const fresh=(await mainWorker.fetch(request('/api/login','POST',{username:'admin',password:'long-enough-pass'}),f.env)).headers.get('Set-Cookie').split(';')[0];
   assert.equal((await mainWorker.fetch(request('/api/session','GET',undefined,fresh),f.env)).status,200,'新口令登录后的会话不能因本实例旧缓存判成未登录');
 });
+test('K6 只读副本（PANEL_AUTH_MIRROR=1）：代理面板拒绝改密码并指去设备管理，口令资料一字不动', async () => {
+  const f=await migrated();delete f.env.ELF_DO;const cookie=await login(f);
+  const env={...f.env,PANEL_AUTH_MIRROR:'1'};
+  const before=await env.SUB_STORE_KV.get('panel/auth');
+  const r=await worker.fetch(request('/api/save','POST',{current_password:'fixture-password',new_password:'long-enough-pass'},cookie),env);
+  assert.equal(r.status,409);assert.match((await r.json()).msg,/v\.elfradio\.net/);
+  assert.equal(await env.SUB_STORE_KV.get('panel/auth'),before,'panel/auth 不能被改');
+  const ok=await worker.fetch(request('/api/login','POST',{username:'admin',password:'fixture-password'}),env);
+  assert.equal(ok.status,200,'原密码照常能登录');
+  const saved=await worker.fetch(request('/api/save','POST',{nodes:[]},cookie),env);
+  assert.equal(saved.status,200,'不改密码时节点照常保存：'+await saved.clone().text());
+});

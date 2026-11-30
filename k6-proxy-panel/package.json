@@ -1,0 +1,7 @@
+{
+  "name": "elfpanel-k6",
+  "private": true,
+  "type": "module",
+  "description": "代理面板 K6 宿主（Miniflare 运行时），由 FreePBX_VPNnode_Web/k6-proxy-panel 生成",
+  "dependencies": { "miniflare": "4.20260730.0" }
+}

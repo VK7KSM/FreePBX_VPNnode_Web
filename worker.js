@@ -165,6 +165,9 @@ const legacyChecked = new Set();
  * 在外层 Worker 执行，没有 __storage，口令资料按登录同样的来源取：KV 权威读 panel/auth，否则经 DO 读 admin_auth。
  */
 export async function changeAdminPassword(env, request, data) {
+  // 2026-11-30 起代理面板跑在局域网 K6 上，panel/auth 每 5 分钟从 Cloudflare KV 单向同步过来（k6-proxy-panel/runner.mjs）。
+  // 在那里改的密码会被下一次同步覆盖，所以只读副本上一律拒绝，指去设备管理改；v 不设这个变量，行为不变。
+  if (env.PANEL_AUTH_MIRROR === "1") return authJson({ ok: false, msg: "代理面板的密码由设备管理同步，请到 v.elfradio.net 右上角的全局设置里修改" }, 409);
   if (!data || typeof data.new_password !== "string" || !data.new_password) return authJson({ ok: false, msg: "缺少新密码" }, 400);
   const auth = panelEnabled(env) ? await kvJson(env, "panel/auth", { request, fresh: true }) : await getStore(env, "admin_auth");
   if (!await verifyPasswordAgainst(auth, data.current_password)) return authJson({ ok: false, msg: "当前密码不正确，未修改" }, 403);
