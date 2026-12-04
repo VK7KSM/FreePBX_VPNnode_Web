@@ -629,7 +629,9 @@ function initMap(){
   map = L.map("devMap", { zoomControl: true, attributionControl: true }).setView([-33.87, 151.21], 4);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    attribution: "&copy; OpenStreetMap"
+    attribution: "&copy; OpenStreetMap",
+    // OSM 瓦片要求带 Referer；区域安全头把整页策略设为 same-origin，这里只对瓦片放宽到来源域名。
+    referrerPolicy: "strict-origin-when-cross-origin"
   }).addTo(map);
   map.on("zoom move", layoutMapMarkers);
 }
